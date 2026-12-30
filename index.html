@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>탁구 AI 심판</title>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 15px;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 {
+  font-size: 27px;
+}
+
+.subtitle {
+  color: #aab8cc;
+  margin-bottom: 20px;
+}
+
+.box {
+  background: #243247;
+  border-radius: 15px;
+  padding: 17px;
+  margin-bottom: 17px;
+}
+
+.scoreboard {
+  display: flex;
+  gap: 10px;
+}
+
+.player {
+  flex: 1;
+  background: #263c55;
+  border-radius: 15px;
+  padding: 12px 5px;
+}
+
+.score {
+  font-size: 75px;
+  font-weight: bold;
+  margin: 15px 0;
+}
+
+.me {
+  color: #46d9ff;
+}
+
+.op {
+  color: #ffbd59;
+}
+
+.server {
+  color: #8dffbd;
+  min-height: 25px;
+  font-size: 15px;
+}
+
+button {
+  border: none;
+  border-radius: 12px;
+  padding: 17px 8px;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active {
+  opacity: 0.7;
+}
+
+.mic {
+  width: 100%;
+  margin-top: 20px;
+  padding: 22px;
+  background: #087e4c;
+  font-size: 22px;
+}
+
+.mic.active {
+  background: #b52d35;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.buttons button {
+  flex: 1;
+}
+
+.win {
+  background: #087eac;
+}
+
+.lose {
+  background: #b65a24;
+}
+
+.undo {
+  background: #526176;
+}
+
+.reset {
+  background: #9b3030;
+}
+
+.status {
+  background: #243247;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 15px;
+  line-height: 1.8;
+  font-size: 15px;
+  word-break: keep-all;
+}
+
+.green {
+  color: #8dffbd;
+}
+
+.yellow {
+  color: #ffcf65;
+}
+
+.red {
+  color: #ff7777;
+}
+
+.info {
+  background: #243247;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 18px;
+  line-height: 2;
+}
+
+select {
+  padding: 10px;
+  font-size: 17px;
+  border-radius: 8px;
+}
+
+.small {
+  color: #aab8cc;
+  font-size: 12px;
+  margin-top: 20px;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<h1>🏓 탁구 AI 심판</h1>
+
+<div class="subtitle">
+스마트폰 음성 자동 점수 기록
+</div>
+
+
+<div class="box">
+
+  <h2 id="game">1 게임</h2>
+
+  <h2>
+
+    나 <span id="myGames">0</span>
+
+    :
+
+    <span id="opGames">0</span> 상대
+
+  </h2>
+
+</div>
+
+
+<div>
+
+첫 서브 선택
+
+<select id="firstServer">
+
+<option value="me">나</option>
+
+<option value="op">상대</option>
+
+</select>
+
+</div>
+
+
+<br>
+
+
+<div class="scoreboard">
+
+  <div class="player">
+
+    <h2>나</h2>
+
+    <div class="score me" id="myScore">
+      0
+    </div>
+
+    <div class="server" id="myServer"></div>
+
+  </div>
+
+
+  <div class="player">
+
+    <h2>상대</h2>
+
+    <div class="score op" id="opScore">
+      0
+    </div>
+
+    <div class="server" id="opServer"></div>
+
+  </div>
+
+</div>
+
+
+<button
+id="micButton"
+class="mic">
+
+🎤 음성 심판 시작
+
+</button>
+
+
+<div class="status">
+
+  <div id="status" class="yellow">
+    음성 심판 대기 중
+  </div>
+
+  <hr>
+
+  인식된 음성:
+
+  <div id="heard">없음</div>
+
+  <hr>
+
+  <div id="environment">
+    브라우저 확인 중
+  </div>
+
+</div>
+
+
+<div class="buttons">
+
+  <button
+  id="winButton"
+  class="win">
+
+  득점 +1
+
+  </button>
+
+
+  <button
+  id="loseButton"
+  class="lose">
+
+  실점 +1
+
+  </button>
+
+</div>
+
+
+<div class="buttons">
+
+  <button
+  id="undoButton"
+  class="undo">
+
+  ↩ 점수 취소
+
+  </button>
+
+
+  <button
+  id="resetButton"
+  class="reset">
+
+  새 경기
+
+  </button>
+
+</div>
+
+
+<div class="info">
+
+<b>음성 명령 안내</b><br>
+
+"득점" : 내 점수 +1<br>
+
+"실점" : 상대 점수 +1<br>
+
+"점수" : 현재 점수 방송<br>
+
+"취소" : 마지막 점수 취소<br>
+
+"새 경기" : 경기 초기화
+
+</div>
+
+
+<div class="small">
+
+11점제 / 듀스 2점 차 / 5판 3선승제
+
+</div>
+
+
+<script>
+
+
+// =====================================
+// 1. 경기 기본 변수
+// =====================================
+
+let myScore = 0;
+
+let opScore = 0;
+
+let myGames = 0;
+
+let opGames = 0;
+
+let gameNumber = 1;
+
+let firstServer = "me";
+
+let currentServer = "me";
+
+let endsChanged = false;
+
+let matchFinished = false;
+
+let history = [];
+
+
+// =====================================
+// 2. 음성인식 변수
+// =====================================
+
+const SpeechRecognitionAPI =
+window.SpeechRecognition ||
+window.webkitSpeechRecognition;
+
+let recognition = null;
+
+let listening = false;
+
+let recognizing = false;
+
+let speaking = false;
+
+let restartTimer = null;
+
+let speechToken = 0;
+
+let lastAction = "";
+
+let lastActionTime = 0;
+
+
+// =====================================
+// 3. 화면 표시
+// =====================================
+
+function render() {
+
+  document.getElementById("myScore").textContent =
+  myScore;
+
+  document.getElementById("opScore").textContent =
+  opScore;
+
+  document.getElementById("myGames").textContent =
+  myGames;
+
+  document.getElementById("opGames").textContent =
+  opGames;
+
+  document.getElementById("game").textContent =
+  matchFinished
+  ? "경기 종료"
+  : gameNumber + " 게임";
+
+  document.getElementById("myServer").textContent =
+  currentServer === "me"
+  ? "🏓 서브 중"
+  : "";
+
+  document.getElementById("opServer").textContent =
+  currentServer === "op"
+  ? "🏓 서브 중"
+  : "";
+
+}
+
+
+// =====================================
+// 4. 상태 표시
+// =====================================
+
+function setStatus(message, type) {
+
+  const el = document.getElementById("status");
+
+  el.textContent = message;
+
+  el.className = type || "green";
+
+}
+
+
+// =====================================
+// 5. 경기 기록 저장
+// =====================================
+
+function saveHistory() {
+
+  history.push({
+
+    myScore,
+    opScore,
+
+    myGames,
+    opGames,
+
+    gameNumber,
+
+    firstServer,
+    currentServer,
+
+    endsChanged,
+
+    matchFinished
+
+  });
+
+}
+
+
+// =====================================
+// 6. 음성 방송
+// =====================================
+
+function speak(message) {
+
+  if (!window.speechSynthesis) {
+
+    setStatus(
+      "음성 방송 기능을 지원하지 않습니다.",
+      "red"
+    );
+
+    return;
+
+  }
+
+  const synth = window.speechSynthesis;
+
+  speechToken++;
+
+  const myToken = speechToken;
+
+  speaking = true;
+
+  clearTimeout(restartTimer);
+
+  if (recognition && recognizing) {
+
+    try {
+
+      recognition.stop();
+
+    } catch(e) {}
+
+  }
+
+  synth.cancel();
+
+  const utterance =
+  new SpeechSynthesisUtterance(message);
+
+  utterance.lang = "ko-KR";
+
+  utterance.rate = 0.95;
+
+  utterance.pitch = 1;
+
+  utterance.volume = 1;
+
+
+  function finishSpeaking() {
+
+    if (myToken !== speechToken) return;
+
+    speaking = false;
+
+    if (listening) {
+
+      setStatus(
+        "음성 명령 대기 중",
+        "green"
+      );
+
+      scheduleRecognition(800);
+
+    }
+
+  }
+
+  utterance.onend = finishSpeaking;
+
+  utterance.onerror = finishSpeaking;
+
+  try {
+
+    synth.speak(utterance);
+
+    setStatus(
+      "음성 방송 중",
+      "yellow"
+    );
+
+  }
+
+  catch(error) {
+
+    finishSpeaking();
+
+  }
+
+}
+
+
+// =====================================
+// 7. 현재 점수 방송
+// =====================================
+
+function announceScore() {
+
+  let message =
+  `현재 스코어. 나 ${myScore}점, 상대 ${opScore}점.`;
+
+  message += currentServer === "me"
+  ? " 내 서브입니다."
+  : " 상대 서브입니다.";
+
+  speak(message);
+
+}
+
+
+// =====================================
+// 8. 점수 추가
+// =====================================
+
+function addPoint(winner) {
+
+  if (matchFinished) {
+
+    setStatus(
+      "경기가 종료되었습니다. 새 경기를 시작하세요.",
+      "yellow"
+    );
+
+    return;
+
+  }
+
+  saveHistory();
+
+  const wasDeuce =
+  myScore >= 10 && opScore >= 10;
+
+
+  if (winner === "me") {
+
+    myScore++;
+
+  } else {
+
+    opScore++;
+
+  }
+
+
+  const total = myScore + opScore;
+
+
+  // 게임 종료 확인
+
+  const gameWin =
+
+  Math.max(myScore, opScore) >= 11 &&
+
+  Math.abs(myScore - opScore) >= 2;
+
+
+  if (gameWin) {
+
+    if (winner === "me") {
+
+      myGames++;
+
+    } else {
+
+      opGames++;
+
+    }
+
+    let message =
+    `${gameNumber}게임 종료. `;
+
+    message += winner === "me"
+    ? "내가 승리했습니다. "
+    : "상대가 승리했습니다. ";
+
+    message +=
+    `게임 스코어. 나 ${myGames}승, 상대 ${opGames}승. `;
+
+
+    // 최종 경기 종료
+
+    if (myGames === 3 || opGames === 3) {
+
+      matchFinished = true;
+
+      message += "경기 종료. ";
+
+      message += myGames === 3
+      ? "최종 승리했습니다."
+      : "최종 패배했습니다.";
+
+      render();
+
+      speak(message);
+
+      return;
+
+    }
+
+
+    // 다음 게임 첫 서브 교대
+
+    firstServer =
+    firstServer === "me" ? "op" : "me";
+
+    currentServer = firstServer;
+
+    gameNumber++;
+
+    myScore = 0;
+
+    opScore = 0;
+
+    endsChanged = false;
+
+    message += `${gameNumber}게임 시작. `;
+
+    message += currentServer === "me"
+    ? "첫 서브는 나입니다."
+    : "첫 서브는 상대입니다.";
+
+    render();
+
+    speak(message);
+
+    return;
+
+  }
+
+
+  // ===================================
+  // 9. 서브 교체 규칙
+  // ===================================
+
+  let serviceChanged = false;
+
+
+  // 듀스 이후 매 점수마다 교체
+
+  if (wasDeuce) {
+
+    currentServer =
+    currentServer === "me" ? "op" : "me";
+
+    serviceChanged = true;
+
+  }
+
+  // 일반적으로 2점마다 교체
+
+  else if (total % 2 === 0) {
+
+    currentServer =
+    currentServer === "me" ? "op" : "me";
+
+    serviceChanged = true;
+
+  }
+
+
+  // ===================================
+  // 10. 5게임째 코트 교대
+  // ===================================
+
+  let courtChanged = false;
+
+  if (
+
+    gameNumber === 5 &&
+
+    !endsChanged &&
+
+    Math.max(myScore, opScore) >= 5
+
+  ) {
+
+    endsChanged = true;
+
+    courtChanged = true;
+
+  }
+
+
+  render();
+
+
+  // ===================================
+  // 11. 점수 방송
+  // ===================================
+
+  let message = "";
+
+
+  if (serviceChanged) {
+
+    message += "서브교체! ";
+
+    message += currentServer === "me"
+    ? "이제 내 서브입니다. "
+    : "이제 상대 서브입니다. ";
+
+  }
+
+
+  if (courtChanged) {
+
+    message += "코트 교대! ";
+
+  }
+
+
+  message +=
+  `현재 스코어. 나 ${myScore}점, 상대 ${opScore}점.`;
+
+  if (!serviceChanged) {
+
+    message += currentServer === "me"
+    ? " 내 서브입니다."
+    : " 상대 서브입니다.";
+
+  }
+
+  speak(message);
+
+}
+
+
+// =====================================
+// 12. 점수 취소
+// =====================================
+
+function undo() {
+
+  if (history.length === 0) {
+
+    speak("취소할 점수가 없습니다.");
+
+    return;
+
+  }
+
+  const data = history.pop();
+
+  myScore = data.myScore;
+
+  opScore = data.opScore;
+
+  myGames = data.myGames;
+
+  opGames = data.opGames;
+
+  gameNumber = data.gameNumber;
+
+  firstServer = data.firstServer;
+
+  currentServer = data.currentServer;
+
+  endsChanged = data.endsChanged;
+
+  matchFinished = data.matchFinished;
+
+  render();
+
+  announceScore();
+
+}
+
+
+// =====================================
+// 13. 새 경기
+// =====================================
+
+function resetMatch() {
+
+  myScore = 0;
+
+  opScore = 0;
+
+  myGames = 0;
+
+  opGames = 0;
+
+  gameNumber = 1;
+
+  firstServer =
+  document.getElementById("firstServer").value;
+
+  currentServer = firstServer;
+
+  endsChanged = false;
+
+  matchFinished = false;
+
+  history = [];
+
+  render();
+
+  let message = "새 경기 시작. 1게임. ";
+
+  message += currentServer === "me"
+  ? "첫 서브는 나입니다."
+  : "첫 서브는 상대입니다.";
+
+  speak(message);
+
+}
+
+
+// =====================================
+// 14. 음성 명령 처리
+// =====================================
+
+function processVoice(text) {
+
+  const command = text
+  .replace(/\s/g, "")
+  .replace(/[.,!?~。！？]/g, "");
+
+
+  document.getElementById("heard").textContent =
+  text;
+
+
+  let action = "";
+
+
+  if (
+    command.includes("새경기") ||
+    command.includes("경기초기화")
+  ) {
+
+    action = "reset";
+
+  }
+
+  else if (
+    command.includes("취소") ||
+    command.includes("되돌려")
+  ) {
+
+    action = "undo";
+
+  }
+
+  else if (
+    command.includes("점수") ||
+    command.includes("스코어")
+  ) {
+
+    action = "score";
+
+  }
+
+  else if (
+    command.includes("실점")
+  ) {
+
+    action = "op";
+
+  }
+
+  else if (
+    command.includes("득점")
+  ) {
+
+    action = "me";
+
+  }
+
+
+  if (!action) {
+
+    setStatus(
+      "명령을 인식하지 못했습니다.",
+      "yellow"
+    );
+
+    return;
+
+  }
+
+
+  // 중복 인식 방지
+
+  const now = Date.now();
+
+  if (
+    action === lastAction &&
+    now - lastActionTime < 1000
+  ) {
+
+    return;
+
+  }
+
+  lastAction = action;
+
+  lastActionTime = now;
+
+
+  if (action === "reset") {
+
+    resetMatch();
+
+  }
+
+  else if (action === "undo") {
+
+    undo();
+
+  }
+
+  else if (action === "score") {
+
+    announceScore();
+
+  }
+
+  else if (action === "me") {
+
+    addPoint("me");
+
+  }
+
+  else if (action === "op") {
+
+    addPoint("op");
+
+  }
+
+}
+
+
+// =====================================
+// 15. 음성인식 시작 예약
+// =====================================
+
+function scheduleRecognition(delay) {
+
+  clearTimeout(restartTimer);
+
+  if (!listening || speaking) return;
+
+  restartTimer = setTimeout(
+    startRecognition,
+    delay
+  );
+
+}
+
+
+// =====================================
+// 16. 음성인식 엔진 생성
+// =====================================
+
+function createRecognition() {
+
+  if (!SpeechRecognitionAPI) {
+
+    setStatus(
+      "이 Chrome에서는 음성인식을 지원하지 않습니다.",
+      "red"
+    );
+
+    return false;
+
+  }
+
+  recognition = new SpeechRecognitionAPI();
+
+  recognition.lang = "ko-KR";
+
+  // 안드로이드에서 안정적으로
+  // 한 문장씩 인식하고 자동 재시작
+
+  recognition.continuous = false;
+
+  recognition.interimResults = false;
+
+  recognition.maxAlternatives = 5;
+
+
+  recognition.onstart = function() {
+
+    recognizing = true;
+
+    setStatus(
+      "듣는 중... 득점 또는 실점이라고 말씀하세요.",
+      "green"
+    );
+
+  };
+
+
+  recognition.onresult = function(event) {
+
+    const result =
+    event.results[event.results.length - 1];
+
+    const alternatives =
+    Array.from(result).map(
+      item => item.transcript
+    );
+
+    const matched = alternatives.find(text => {
+
+      const c = text.replace(/\s/g, "");
+
+      return (
+
+        c.includes("득점") ||
+
+        c.includes("실점") ||
+
+        c.includes("점수") ||
+
+        c.includes("스코어") ||
+
+        c.includes("취소") ||
+
+        c.includes("새경기")
+
+      );
+
+    });
+
+    const text = matched || alternatives[0];
+
+    if (text) {
+
+      processVoice(text);
+
+    }
+
+  };
+
+
+  recognition.onerror = function(event) {
+
+    recognizing = false;
+
+    const errors = {
+
+      "no-speech":
+      "음성이 감지되지 않았습니다. 다시 듣겠습니다.",
+
+      "network":
+      "음성인식 서버 연결 오류. 인터넷을 확인하세요.",
+
+      "not-allowed":
+      "마이크 권한을 허용해주세요.",
+
+      "service-not-allowed":
+      "음성인식 서비스가 차단되었습니다.",
+
+      "audio-capture":
+      "스마트폰 마이크를 사용할 수 없습니다.",
+
+      "language-not-supported":
+      "한국어 음성인식을 지원하지 않습니다."
+
+    };
+
+    const message =
+    errors[event.error] ||
+    "음성인식 오류: " + event.error;
+
+    setStatus(message, "yellow");
+
+
+    if (
+
+      event.error === "not-allowed" ||
+
+      event.error === "service-not-allowed" ||
+
+      event.error === "audio-capture"
+
+    ) {
+
+      listening = false;
+
+      updateMicButton();
+
+    }
+
+  };
+
+
+  recognition.onend = function() {
+
+    recognizing = false;
+
+    if (listening && !speaking) {
+
+      scheduleRecognition(900);
+
+    }
+
+  };
+
+
+  return true;
+
+}
+
+
+// =====================================
+// 17. 음성인식 실행
+// =====================================
+
+function startRecognition() {
+
+  if (
+    !recognition ||
+    !listening ||
+    speaking ||
+    recognizing
+  ) {
+
+    return;
+
+  }
+
+  try {
+
+    recognition.start();
+
+  }
+
+  catch(error) {
+
+    scheduleRecognition(1500);
+
+  }
+
+}
+
+
+// =====================================
+// 18. 마이크 시작 및 정지
+// =====================================
+
+function toggleMic() {
+
+  if (listening) {
+
+    stopMic();
+
+    return;
+
+  }
+
+
+  if (!window.isSecureContext) {
+
+    setStatus(
+      "HTTPS 주소로 접속해야 마이크를 사용할 수 있습니다.",
+      "red"
+    );
+
+    return;
+
+  }
+
+
+  if (!SpeechRecognitionAPI) {
+
+    setStatus(
+      "음성인식을 지원하지 않는 브라우저입니다. Chrome을 확인하세요.",
+      "red"
+    );
+
+    return;
+
+  }
+
+
+  if (!createRecognition()) return;
+
+
+  listening = true;
+
+  updateMicButton();
+
+  setStatus(
+    "마이크 연결 중입니다. 권한을 허용해주세요.",
+    "yellow"
+  );
+
+  scheduleRecognition(300);
+
+}
+
+
+// =====================================
+// 19. 마이크 정지
+// =====================================
+
+function stopMic() {
+
+  listening = false;
+
+  clearTimeout(restartTimer);
+
+  if (recognition) {
+
+    try {
+
+      recognition.abort();
+
+    }
+
+    catch(error) {}
+
+  }
+
+  recognizing = false;
+
+  updateMicButton();
+
+  setStatus(
+    "음성 심판이 중지되었습니다.",
+    "yellow"
+  );
+
+}
+
+
+// =====================================
+// 20. 마이크 버튼 표시
+// =====================================
+
+function updateMicButton() {
+
+  const button =
+  document.getElementById("micButton");
+
+  if (listening) {
+
+    button.textContent =
+    "🔴 음성 심판 중지";
+
+    button.classList.add("active");
+
+  }
+
+  else {
+
+    button.textContent =
+    "🎤 음성 심판 시작";
+
+    button.classList.remove("active");
+
+  }
+
+}
+
+
+// =====================================
+// 21. 화면 꺼짐 방지
+// =====================================
+
+let wakeLock = null;
+
+async function keepScreenOn() {
+
+  if (!("wakeLock" in navigator)) return;
+
+  try {
+
+    wakeLock =
+    await navigator.wakeLock.request("screen");
+
+  }
+
+  catch(error) {}
+
+}
+
+
+document.addEventListener(
+"visibilitychange",
+function() {
+
+  if (
+    document.visibilityState === "visible" &&
+    listening
+  ) {
+
+    keepScreenOn();
+
+  }
+
+});
+
+
+// =====================================
+// 22. 버튼 이벤트 연결
+// =====================================
+
+// 내 득점
+
+document.getElementById("winButton")
+.addEventListener("click", function() {
+
+  addPoint("me");
+
+});
+
+
+// 상대 득점
+
+document.getElementById("loseButton")
+.addEventListener("click", function() {
+
+  addPoint("op");
+
+});
+
+
+// 취소
+
+document.getElementById("undoButton")
+.addEventListener("click", function() {
+
+  undo();
+
+});
+
+
+// 새 경기
+
+document.getElementById("resetButton")
+.addEventListener("click", function() {
+
+  resetMatch();
+
+});
+
+
+// 마이크
+
+document.getElementById("micButton")
+.addEventListener("click", function() {
+
+  toggleMic();
+
+  if (listening) {
+
+    keepScreenOn();
+
+  }
+
+});
+
+
+// =====================================
+// 23. 첫 서브 선택
+// =====================================
+
+document.getElementById("firstServer")
+.addEventListener("change", function() {
+
+  if (
+
+    myScore === 0 &&
+
+    opScore === 0 &&
+
+    myGames === 0 &&
+
+    opGames === 0 &&
+
+    history.length === 0
+
+  ) {
+
+    firstServer = this.value;
+
+    currentServer = this.value;
+
+    render();
+
+  }
+
+});
+
+
+// =====================================
+// 24. 브라우저 환경 확인
+// =====================================
+
+function checkEnvironment() {
+
+  let messages = [];
+
+  messages.push(
+    window.isSecureContext
+    ? "HTTPS 연결 정상"
+    : "HTTPS 연결 필요"
+  );
+
+  messages.push(
+    SpeechRecognitionAPI
+    ? "음성인식 기능 지원"
+    : "음성인식 기능 미지원"
+  );
+
+  messages.push(
+    navigator.onLine
+    ? "인터넷 연결 정상"
+    : "인터넷 연결 확인 필요"
+  );
+
+  document.getElementById("environment")
+  .innerHTML = messages.join("<br>");
+
+}
+
+window.addEventListener(
+"online", checkEnvironment
+);
+
+window.addEventListener(
+"offline", checkEnvironment
+);
+
+
+// =====================================
+// 25. 최초 실행
+// =====================================
+
+firstServer =
+document.getElementById("firstServer").value;
+
+currentServer = firstServer;
+
+render();
+
+checkEnvironment();
+
+
+</script>
+
+</body>
+
+</html>
